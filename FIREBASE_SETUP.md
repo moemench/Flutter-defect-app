@@ -1,93 +1,138 @@
-# Firebase Setup For `new_app`
+# FixTrack — new Firebase project (clean setup)
 
-This app now uses Firebase Auth and Firestore.
+Use a **new** Firebase project so verification emails come from  
+`noreply@YOUR-PROJECT-ID.firebaseapp.com` (e.g. `noreply@fixtrack-app.firebaseapp.com`).
 
-Photos remain stored locally on the Android device, so Firebase Storage is not required.
+The old project `agc-new-app` is no longer used by this app.
 
-## Android app identity
+---
 
-- Package name: `com.agc.newapp`
-- App folder: `new_app/`
-- `google-services.json` location: `new_app/android/app/google-services.json`
-
-## Step 1: Create the Firebase project
+## 1. Create the Firebase project
 
 1. Open [Firebase Console](https://console.firebase.google.com/).
-2. Create a new project.
-3. You can disable Google Analytics for now if you want.
+2. **Add project** (or **Create a project**).
+3. **Project name:** `FixTrack` (display name).
+4. **Project ID:** choose something unique, e.g. `fixtrack-app` or `fixtrack-demo`  
+   → This ID appears in the email sender address.
+5. Disable Google Analytics if you want (optional).
+6. Create the project.
 
-## Step 2: Register the Android app
+---
 
-1. In Firebase, click `Add app`.
-2. Choose `Android`.
-3. Use this package name exactly: `com.agc.newapp`
-4. App nickname is optional.
-5. SHA-1 can be skipped for now.
+## 2. Register the Android app
 
-## Step 3: Download the Android config file
+1. In the project overview, click **Android** (robot icon).
+2. **Android package name** (must match exactly):
 
-1. Download `google-services.json`
-2. Place it here:
+   ```text
+   com.fixtrack.app
+   ```
 
-```text
-new_app/android/app/google-services.json
-```
+3. **App nickname:** `FixTrack` (optional).
+4. **Debug signing certificate SHA-1** (recommended for Auth on a real device):
 
-## Step 4: Enable Authentication
+   ```powershell
+   cd new_app\android
+   .\gradlew signingReport
+   ```
 
-1. Open `Authentication`
-2. Click `Get started`
-3. Open `Sign-in method`
-4. Enable `Email/Password`
+   Copy **SHA-1** (and SHA-256) from the `debug` variant → paste in Firebase → **Register app**.
 
-This will be used for:
+5. Download `google-services.json` when offered (step 4 below will also create it).
 
-- login page
-- subscription page
+---
 
-## Step 5: Create Firestore
+## 3. Enable Authentication
 
-1. Open `Firestore Database`
-2. Click `Create database`
-3. Choose `Start in test mode` for development
-4. Select a region close to you
+1. **Build** → **Authentication** → **Get started**.
+2. **Sign-in method** → **Email/Password** → **Enable** → Save.
+3. Optional: **Templates** → **Email address verification** → edit subject/body to say **FixTrack**.
 
-We store:
+---
 
-- users
-- components
-- finalized photo metadata
+## 4. Create Firestore
 
-## Storage note
+1. **Build** → **Firestore Database** → **Create database**.
+2. **Start in test mode** (fine for school demo).
+3. Pick a region close to you (e.g. `europe-west`).
 
-You do not need to enable Firebase Storage for this project version.
+Collections used by the app (created automatically on first use):
 
-- Auth uses Firebase Authentication
-- data uses Firestore
-- image files stay local on the phone
+- `users`
+- `components`
+- `photos` (metadata only; image files stay on the phone)
 
-## Step 6: Tell me when the file is ready
+---
 
-Once `google-services.json` is placed in `new_app/android/app/`, I can:
+## 5. Wire the app (FlutterFire CLI)
 
-1. add Firebase packages to Flutter
-2. configure Android Gradle for Firebase
-3. replace local auth with Firebase Auth
-4. replace local component and photo metadata storage with Firestore
-5. keep the same UI and app flow
-
-## Optional CLI setup on your machine
-
-These are optional for now, but useful later:
+From a terminal:
 
 ```powershell
 dart pub global activate flutterfire_cli
-npm install -g firebase-tools
 firebase login
-```
-
-When Firebase is connected, I can then wire:
-
-```powershell
+cd path\to\AGC-V2\new_app
 flutterfire configure
 ```
+
+When prompted:
+
+- Select your **new** FixTrack project (not `agc-new-app`).
+- Enable **Android** only.
+- Confirm package `com.fixtrack.app`.
+
+This updates:
+
+- `lib/firebase_options.dart`
+- `android/app/google-services.json`
+- `firebase.json`
+
+Then run:
+
+```powershell
+flutter pub get
+flutter run
+```
+
+---
+
+## 6. Uninstall the old app on your phone
+
+Package changed from `com.agc.newapp` → `com.fixtrack.app`.
+
+- Uninstall the previous APK from the device.
+- Install the new build so Firebase and local data match the new project.
+
+Old Firestore data stays in the old Firebase project; the new project starts **empty** (clean).
+
+---
+
+## 7. Do **not** enable Firebase Storage
+
+Photos are stored **locally** on the device. Auth + Firestore only (free Spark plan).
+
+---
+
+## Checklist
+
+| Step | Done |
+|------|------|
+| New Firebase project created | ☐ |
+| Android app `com.fixtrack.app` registered | ☐ |
+| SHA-1 added (debug) | ☐ |
+| Email/Password enabled | ☐ |
+| Firestore created (test mode) | ☐ |
+| `flutterfire configure` run | ☐ |
+| Old app uninstalled, new APK installed | ☐ |
+| New test account + email verification | ☐ |
+
+---
+
+## Troubleshooting
+
+| Problem | Fix |
+|---------|-----|
+| `CONFIGURE_ME` / Firebase not configured | Run `flutterfire configure` |
+| Auth network error on device | Add SHA-1/SHA-256 in Firebase → Project settings → Your apps |
+| Email not received | Check spam; sender is `noreply@<project-id>.firebaseapp.com` |
+| Empty components/photos | Normal on a new project — create data again |

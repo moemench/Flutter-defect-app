@@ -1,21 +1,21 @@
 {
   "project_info": {
-    "project_number": "599983721938",
-    "project_id": "agc-new-app",
-    "storage_bucket": "agc-new-app.firebasestorage.app"
+    "project_number": "384098496337",
+    "project_id": "fixtrack-fe999",
+    "storage_bucket": "fixtrack-fe999.firebasestorage.app"
   },
   "client": [
     {
       "client_info": {
-        "mobilesdk_app_id": "1:599983721938:android:4cfdd898f28bdb64abcc0b",
+        "mobilesdk_app_id": "1:384098496337:android:3b581445568d1ee7556d70",
         "android_client_info": {
-          "package_name": "com.agc.newapp"
+          "package_name": "com.fixtrack.app"
         }
       },
       "oauth_client": [],
       "api_key": [
         {
-          "current_key": "AIzaSyBXky2WXLFYjxNWk5ebaxwOkoBm0d2lw6U"
+          "current_key": "AIzaSyDFCKZ2hpLER7Jt23qaIC-7NTIHU8QFrIM"
         }
       ],
       "services": {

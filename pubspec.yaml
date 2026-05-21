@@ -1,5 +1,5 @@
 name: agc_new_app
-description: New AGC-style Android app with local-first flows and Firebase-ready structure.
+description: FixTrack — quality photo capture with local storage and Firebase backend.
 publish_to: 'none'
 version: 1.0.0+1
 
@@ -19,6 +19,7 @@ dependencies:
   firebase_core: ^4.8.0
   firebase_auth: ^6.5.0
   cloud_firestore: ^6.4.0
+  image: ^4.8.0
 
 dev_dependencies:
   flutter_test:
@@ -27,3 +28,5 @@ dev_dependencies:
 
 flutter:
   uses-material-design: true
+  assets:
+    - assets/images/

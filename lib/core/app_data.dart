@@ -1,5 +1,6 @@
 import 'dart:convert';
 import 'dart:io';
+import 'dart:ui';
 
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart' as fb_auth;
@@ -98,6 +99,7 @@ class ComponentItem {
 
 class DraftItem {
   final String id;
+  /// Composite image shown in lists (original + zone + arrow + detail).
   final String filePath;
   final String? componentId;
   final String? componentName;
@@ -106,6 +108,13 @@ class DraftItem {
   final DateTime createdAt;
   final DateTime updatedAt;
   final bool isDraft;
+  final bool hasZonePreview;
+  final String? originalFilePath;
+  final String? detailFilePath;
+  final double? cropLeft;
+  final double? cropTop;
+  final double? cropWidth;
+  final double? cropHeight;
 
   const DraftItem({
     required this.id,
@@ -113,10 +122,17 @@ class DraftItem {
     this.componentId,
     this.componentName,
     this.description,
-    this.qualityStatus = 6,
+    this.qualityStatus = 4,
     required this.createdAt,
     required this.updatedAt,
     this.isDraft = true,
+    this.hasZonePreview = false,
+    this.originalFilePath,
+    this.detailFilePath,
+    this.cropLeft,
+    this.cropTop,
+    this.cropWidth,
+    this.cropHeight,
   });
 
   factory DraftItem.fromJson(Map<String, dynamic> json) {
@@ -126,10 +142,17 @@ class DraftItem {
       componentId: json['componentId'] as String?,
       componentName: json['componentName'] as String?,
       description: json['description'] as String?,
-      qualityStatus: json['qualityStatus'] as int? ?? 6,
+      qualityStatus: _normalizeQuality(json['qualityStatus'] as int?),
       createdAt: _toDateTime(json['createdAt']),
       updatedAt: _toDateTime(json['updatedAt']),
       isDraft: json['isDraft'] as bool? ?? true,
+      hasZonePreview: json['hasZonePreview'] as bool? ?? false,
+      originalFilePath: json['originalFilePath'] as String?,
+      detailFilePath: json['detailFilePath'] as String?,
+      cropLeft: (json['cropLeft'] as num?)?.toDouble(),
+      cropTop: (json['cropTop'] as num?)?.toDouble(),
+      cropWidth: (json['cropWidth'] as num?)?.toDouble(),
+      cropHeight: (json['cropHeight'] as num?)?.toDouble(),
     );
   }
 
@@ -144,7 +167,21 @@ class DraftItem {
       'createdAt': createdAt.toIso8601String(),
       'updatedAt': updatedAt.toIso8601String(),
       'isDraft': isDraft,
+      'hasZonePreview': hasZonePreview,
+      if (originalFilePath != null) 'originalFilePath': originalFilePath,
+      if (detailFilePath != null) 'detailFilePath': detailFilePath,
+      if (cropLeft != null) 'cropLeft': cropLeft,
+      if (cropTop != null) 'cropTop': cropTop,
+      if (cropWidth != null) 'cropWidth': cropWidth,
+      if (cropHeight != null) 'cropHeight': cropHeight,
     };
+  }
+
+  Rect? get cropRect {
+    if (cropLeft == null || cropTop == null || cropWidth == null || cropHeight == null) {
+      return null;
+    }
+    return Rect.fromLTWH(cropLeft!, cropTop!, cropWidth!, cropHeight!);
   }
 
   DraftItem copyWith({
@@ -157,6 +194,13 @@ class DraftItem {
     DateTime? createdAt,
     DateTime? updatedAt,
     bool? isDraft,
+    bool? hasZonePreview,
+    String? originalFilePath,
+    String? detailFilePath,
+    double? cropLeft,
+    double? cropTop,
+    double? cropWidth,
+    double? cropHeight,
   }) {
     return DraftItem(
       id: id ?? this.id,
@@ -168,6 +212,13 @@ class DraftItem {
       createdAt: createdAt ?? this.createdAt,
       updatedAt: updatedAt ?? this.updatedAt,
       isDraft: isDraft ?? this.isDraft,
+      hasZonePreview: hasZonePreview ?? this.hasZonePreview,
+      originalFilePath: originalFilePath ?? this.originalFilePath,
+      detailFilePath: detailFilePath ?? this.detailFilePath,
+      cropLeft: cropLeft ?? this.cropLeft,
+      cropTop: cropTop ?? this.cropTop,
+      cropWidth: cropWidth ?? this.cropWidth,
+      cropHeight: cropHeight ?? this.cropHeight,
     );
   }
 
@@ -178,7 +229,7 @@ class DraftItem {
       case 5:
         return 'Mauvaise';
       default:
-        return 'Neutre';
+        return 'Bonne';
     }
   }
 }
@@ -193,6 +244,13 @@ class PhotoRecord {
   final DateTime createdAt;
   final String createdBy;
   final String createdById;
+  final bool hasZonePreview;
+  final String? originalFilePath;
+  final String? detailFilePath;
+  final double? cropLeft;
+  final double? cropTop;
+  final double? cropWidth;
+  final double? cropHeight;
 
   const PhotoRecord({
     required this.id,
@@ -204,6 +262,13 @@ class PhotoRecord {
     required this.createdAt,
     required this.createdBy,
     required this.createdById,
+    this.hasZonePreview = false,
+    this.originalFilePath,
+    this.detailFilePath,
+    this.cropLeft,
+    this.cropTop,
+    this.cropWidth,
+    this.cropHeight,
   });
 
   factory PhotoRecord.fromJson(Map<String, dynamic> json) {
@@ -213,10 +278,17 @@ class PhotoRecord {
       componentId: json['componentId'] as String? ?? '',
       componentName: json['componentName'] as String? ?? '',
       description: json['description'] as String? ?? '',
-      qualityStatus: json['qualityStatus'] as int? ?? 6,
+      qualityStatus: _normalizeQuality(json['qualityStatus'] as int?),
       createdAt: _toDateTime(json['createdAt']),
       createdBy: json['createdBy'] as String? ?? '',
       createdById: json['createdById'] as String? ?? '',
+      hasZonePreview: json['hasZonePreview'] as bool? ?? false,
+      originalFilePath: json['originalFilePath'] as String?,
+      detailFilePath: json['detailFilePath'] as String?,
+      cropLeft: (json['cropLeft'] as num?)?.toDouble(),
+      cropTop: (json['cropTop'] as num?)?.toDouble(),
+      cropWidth: (json['cropWidth'] as num?)?.toDouble(),
+      cropHeight: (json['cropHeight'] as num?)?.toDouble(),
     );
   }
 
@@ -231,6 +303,13 @@ class PhotoRecord {
       'createdAt': createdAt.toIso8601String(),
       'createdBy': createdBy,
       'createdById': createdById,
+      'hasZonePreview': hasZonePreview,
+      if (originalFilePath != null) 'originalFilePath': originalFilePath,
+      if (detailFilePath != null) 'detailFilePath': detailFilePath,
+      if (cropLeft != null) 'cropLeft': cropLeft,
+      if (cropTop != null) 'cropTop': cropTop,
+      if (cropWidth != null) 'cropWidth': cropWidth,
+      if (cropHeight != null) 'cropHeight': cropHeight,
     };
   }
 
@@ -241,9 +320,14 @@ class PhotoRecord {
       case 5:
         return 'Mauvaise';
       default:
-        return 'Neutre';
+        return 'Bonne';
     }
   }
+}
+
+int _normalizeQuality(int? value) {
+  if (value == 5) return 5;
+  return 4;
 }
 
 class Validators {
@@ -361,7 +445,11 @@ class FirebaseAuthService {
         email: login.trim(),
         password: password,
       );
-      return _loadOrCreateUserProfile(credential.user!);
+      final profile = await _loadOrCreateUserProfile(credential.user!);
+      await _requireVerifiedEmail(credential.user!);
+      return profile;
+    } on EmailNotVerifiedException {
+      rethrow;
     } on fb_auth.FirebaseAuthException catch (e) {
       throw Exception(_authErrorMessage(e));
     }
@@ -393,14 +481,59 @@ class FirebaseAuthService {
         'createdAt': FieldValue.serverTimestamp(),
       }, SetOptions(merge: true));
 
+      await credential.user!.sendEmailVerification();
+
       return user;
     } on fb_auth.FirebaseAuthException catch (e) {
       throw Exception(_authErrorMessage(e));
     }
   }
 
+  Future<void> sendEmailVerification() async {
+    final user = _auth.currentUser;
+    if (user == null) {
+      throw Exception('Aucune session active');
+    }
+    await user.sendEmailVerification();
+  }
+
+  Future<bool> reloadEmailVerified() async {
+    final user = _auth.currentUser;
+    if (user == null) return false;
+    await user.reload();
+    return _auth.currentUser?.emailVerified ?? false;
+  }
+
+  Future<bool> isEmailVerified() async {
+    final user = _auth.currentUser;
+    if (user == null) return false;
+    await user.reload();
+    return _auth.currentUser?.emailVerified ?? false;
+  }
+
+  AppUser? currentAppUser() {
+    final user = _auth.currentUser;
+    if (user == null) return null;
+    return AppUser(
+      id: user.uid,
+      email: user.email ?? '',
+      name: user.displayName ?? '',
+      phone: '',
+      createdAt: DateTime.now(),
+    );
+  }
+
   Future<void> signOut() async {
     await _auth.signOut();
+  }
+
+  Future<void> _requireVerifiedEmail(fb_auth.User user) async {
+    await user.reload();
+    final refreshed = _auth.currentUser;
+    if (refreshed != null && !refreshed.emailVerified) {
+      await refreshed.sendEmailVerification();
+      throw EmailNotVerifiedException(refreshed.email ?? '');
+    }
   }
 
   Future<AppUser> _loadOrCreateUserProfile(fb_auth.User firebaseUser) async {
@@ -524,6 +657,12 @@ class LocalDraftService {
     );
     try {
       await ManagedFileStorage.deleteIfExists(draft.filePath);
+      if (draft.originalFilePath != null) {
+        await ManagedFileStorage.deleteIfExists(draft.originalFilePath!);
+      }
+      if (draft.detailFilePath != null) {
+        await ManagedFileStorage.deleteIfExists(draft.detailFilePath!);
+      }
     } catch (_) {}
   }
 }
@@ -561,16 +700,24 @@ class FirestorePhotoService {
   }
 }
 
+class EmailNotVerifiedException implements Exception {
+  final String email;
+
+  const EmailNotVerifiedException(this.email);
+}
+
 class AuthProvider extends ChangeNotifier {
   final FirebaseAuthService _service = FirebaseAuthService();
 
   bool _isLoading = false;
   bool _isLoggedIn = false;
+  bool _awaitingEmailVerification = false;
   String? _error;
   AppUser? _currentUser;
 
   bool get isLoading => _isLoading;
   bool get isLoggedIn => _isLoggedIn;
+  bool get awaitingEmailVerification => _awaitingEmailVerification;
   String? get error => _error;
   AppUser? get currentUser => _currentUser;
 
@@ -579,7 +726,14 @@ class AuthProvider extends ChangeNotifier {
     notifyListeners();
     try {
       _currentUser = await _service.restoreSession();
-      _isLoggedIn = _currentUser != null;
+      if (_currentUser != null) {
+        final verified = await _service.isEmailVerified();
+        _isLoggedIn = verified;
+        _awaitingEmailVerification = !verified;
+      } else {
+        _isLoggedIn = false;
+        _awaitingEmailVerification = false;
+      }
     } finally {
       _isLoading = false;
       notifyListeners();
@@ -596,10 +750,18 @@ class AuthProvider extends ChangeNotifier {
     try {
       _currentUser = await _service.signIn(login: login, password: password);
       _isLoggedIn = true;
+      _awaitingEmailVerification = false;
       return true;
+    } on EmailNotVerifiedException catch (e) {
+      _currentUser = _service.currentAppUser();
+      _isLoggedIn = false;
+      _awaitingEmailVerification = true;
+      _error = e.email.isEmpty ? null : e.email;
+      return false;
     } catch (e) {
       _error = e.toString().replaceFirst('Exception: ', '');
       _isLoggedIn = false;
+      _awaitingEmailVerification = false;
       return false;
     } finally {
       _isLoading = false;
@@ -623,11 +785,13 @@ class AuthProvider extends ChangeNotifier {
         phone: phone,
         password: password,
       );
-      _isLoggedIn = true;
+      _isLoggedIn = false;
+      _awaitingEmailVerification = true;
       return true;
     } catch (e) {
       _error = e.toString().replaceFirst('Exception: ', '');
       _isLoggedIn = false;
+      _awaitingEmailVerification = false;
       return false;
     } finally {
       _isLoading = false;
@@ -642,6 +806,46 @@ class AuthProvider extends ChangeNotifier {
       await _service.signOut();
       _currentUser = null;
       _isLoggedIn = false;
+      _awaitingEmailVerification = false;
+    } finally {
+      _isLoading = false;
+      notifyListeners();
+    }
+  }
+
+  Future<bool> resendVerificationEmail() async {
+    _isLoading = true;
+    _error = null;
+    notifyListeners();
+    try {
+      await _service.sendEmailVerification();
+      return true;
+    } catch (e) {
+      _error = e.toString().replaceFirst('Exception: ', '');
+      return false;
+    } finally {
+      _isLoading = false;
+      notifyListeners();
+    }
+  }
+
+  Future<bool> checkEmailVerified() async {
+    _isLoading = true;
+    _error = null;
+    notifyListeners();
+    try {
+      final verified = await _service.reloadEmailVerified();
+      if (verified) {
+        _currentUser = await _service.restoreSession();
+        _isLoggedIn = true;
+        _awaitingEmailVerification = false;
+      } else {
+        _error = 'Email pas encore confirmé. Vérifiez votre boîte de réception.';
+      }
+      return verified;
+    } catch (e) {
+      _error = e.toString().replaceFirst('Exception: ', '');
+      return false;
     } finally {
       _isLoading = false;
       notifyListeners();

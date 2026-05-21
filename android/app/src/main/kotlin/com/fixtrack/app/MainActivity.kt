@@ -1,4 +1,4 @@
-package com.agc.newapp
+package com.fixtrack.app
 
 import io.flutter.embedding.android.FlutterActivity
 

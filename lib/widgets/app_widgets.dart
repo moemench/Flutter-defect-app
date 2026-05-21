@@ -1,8 +1,75 @@
+import 'dart:io';
+
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import '../core/app_data.dart';
 import '../core/app_ui.dart';
+
+/// In-app logo. Place your file at [AppConfig.logoAsset] (PNG, square, ~512×512).
+class AppLogo extends StatelessWidget {
+  final double size;
+  final bool showShadow;
+
+  const AppLogo({
+    super.key,
+    required this.size,
+    this.showShadow = true,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      width: size,
+      height: size,
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(size * 0.16),
+        boxShadow: showShadow
+            ? [
+                BoxShadow(
+                  color: AppColors.primary.withValues(alpha: 0.12),
+                  blurRadius: 24,
+                  offset: const Offset(0, 8),
+                ),
+              ]
+            : null,
+      ),
+      clipBehavior: Clip.antiAlias,
+      child: Image.asset(
+        AppConfig.logoAsset,
+        width: size,
+        height: size,
+        fit: BoxFit.cover,
+        errorBuilder: (context, error, stackTrace) => _LogoFallback(size: size),
+      ),
+    );
+  }
+}
+
+class _LogoFallback extends StatelessWidget {
+  final double size;
+
+  const _LogoFallback({required this.size});
+
+  @override
+  Widget build(BuildContext context) {
+    return DecoratedBox(
+      decoration: const BoxDecoration(gradient: AppColors.primaryGradient),
+      child: Center(
+        child: Text(
+          'FT',
+          style: TextStyle(
+            fontSize: size * 0.32,
+            fontWeight: FontWeight.bold,
+            color: Colors.white,
+            letterSpacing: 1.2,
+          ),
+        ),
+      ),
+    );
+  }
+}
 
 class AppTextField extends StatefulWidget {
   final String label;
@@ -174,29 +241,113 @@ class LoadingOverlay extends StatelessWidget {
       children: [
         child,
         if (isLoading)
-          ColoredBox(
-            color: Colors.black.withValues(alpha: 0.45),
-            child: Center(
+          Positioned.fill(
+            child: AbsorbPointer(
               child: Container(
-                padding: const EdgeInsets.symmetric(horizontal: 28, vertical: 24),
-                decoration: BoxDecoration(
-                  color: Colors.white,
-                  borderRadius: BorderRadius.circular(20),
-                ),
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    const CircularProgressIndicator(),
-                    if (message != null) ...[
-                      const SizedBox(height: 14),
-                      Text(message!, textAlign: TextAlign.center),
-                    ],
-                  ],
+                color: AppColors.background.withValues(alpha: 0.72),
+                child: Center(
+                  child: Container(
+                    margin: const EdgeInsets.symmetric(horizontal: 40),
+                    padding: const EdgeInsets.symmetric(horizontal: 28, vertical: 26),
+                    decoration: BoxDecoration(
+                      color: Colors.white,
+                      borderRadius: BorderRadius.circular(22),
+                      boxShadow: [
+                        BoxShadow(
+                          color: AppColors.primary.withValues(alpha: 0.12),
+                          blurRadius: 28,
+                          offset: const Offset(0, 10),
+                        ),
+                      ],
+                    ),
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        SizedBox(
+                          width: 44,
+                          height: 44,
+                          child: CircularProgressIndicator(
+                            strokeWidth: 3,
+                            color: AppColors.primary,
+                            backgroundColor: AppColors.primary.withValues(alpha: 0.12),
+                          ),
+                        ),
+                        if (message != null) ...[
+                          const SizedBox(height: 16),
+                          Text(
+                            message!,
+                            textAlign: TextAlign.center,
+                            style: const TextStyle(
+                              fontSize: 15,
+                              fontWeight: FontWeight.w600,
+                              color: AppColors.textPrimary,
+                            ),
+                          ),
+                        ],
+                      ],
+                    ),
+                  ),
                 ),
               ),
             ),
           ),
       ],
+    );
+  }
+}
+
+void showPhotoPreview(BuildContext context, String imagePath) {
+  Navigator.of(context).push(
+    PageRouteBuilder<void>(
+      opaque: false,
+      barrierColor: Colors.black87,
+      pageBuilder: (context, animation, secondaryAnimation) {
+        return FadeTransition(
+          opacity: animation,
+          child: _PhotoPreviewPage(imagePath: imagePath),
+        );
+      },
+    ),
+  );
+}
+
+class _PhotoPreviewPage extends StatelessWidget {
+  final String imagePath;
+
+  const _PhotoPreviewPage({required this.imagePath});
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      backgroundColor: Colors.black,
+      body: Stack(
+        children: [
+          Center(
+            child: InteractiveViewer(
+              minScale: 0.5,
+              maxScale: 4,
+              child: Image.file(
+                File(imagePath),
+                fit: BoxFit.contain,
+                errorBuilder: (_, __, ___) => const Icon(
+                  Icons.broken_image_outlined,
+                  color: Colors.white54,
+                  size: 64,
+                ),
+              ),
+            ),
+          ),
+          SafeArea(
+            child: Align(
+              alignment: Alignment.topRight,
+              child: IconButton(
+                onPressed: () => Navigator.pop(context),
+                icon: const Icon(Icons.close_rounded, color: Colors.white, size: 28),
+              ),
+            ),
+          ),
+        ],
+      ),
     );
   }
 }
@@ -210,6 +361,13 @@ class AuthGate extends StatelessWidget {
   Widget build(BuildContext context) {
     return Consumer<AuthProvider>(
       builder: (context, auth, _) {
+        if (auth.awaitingEmailVerification) {
+          WidgetsBinding.instance.addPostFrameCallback((_) {
+            if (!context.mounted) return;
+            Navigator.of(context).pushNamedAndRemoveUntil(AppRoutes.verifyEmail, (_) => false);
+          });
+          return const Scaffold(body: Center(child: CircularProgressIndicator()));
+        }
         if (!auth.isLoggedIn) {
           WidgetsBinding.instance.addPostFrameCallback((_) {
             if (!context.mounted) return;
@@ -223,54 +381,3 @@ class AuthGate extends StatelessWidget {
   }
 }
 
-class FirebasePendingBanner extends StatelessWidget {
-  const FirebasePendingBanner({super.key});
-
-  @override
-  Widget build(BuildContext context) {
-    if (AppConfig.firebaseReady) {
-      return Container(
-        width: double.infinity,
-        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-        decoration: BoxDecoration(
-          color: AppColors.success.withValues(alpha: 0.10),
-          borderRadius: BorderRadius.circular(12),
-          border: Border.all(color: AppColors.success.withValues(alpha: 0.3)),
-        ),
-        child: const Row(
-          children: [
-            Icon(Icons.cloud_done_rounded, color: AppColors.success),
-            SizedBox(width: 10),
-            Expanded(
-              child: Text(
-                'Firebase Auth et Firestore sont actifs. Les photos restent stockées localement sur ce téléphone.',
-                style: TextStyle(fontSize: 12, color: AppColors.textPrimary),
-              ),
-            ),
-          ],
-        ),
-      );
-    }
-    return Container(
-      width: double.infinity,
-      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-      decoration: BoxDecoration(
-        color: AppColors.warning.withValues(alpha: 0.12),
-        borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: AppColors.warning.withValues(alpha: 0.4)),
-      ),
-      child: const Row(
-        children: [
-          Icon(Icons.cloud_off_rounded, color: AppColors.warning),
-          SizedBox(width: 10),
-          Expanded(
-            child: Text(
-              'Mode local actif. Ajoutez Firebase plus tard pour l’authentification, les composants et les photos cloud.',
-              style: TextStyle(fontSize: 12, color: AppColors.textPrimary),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-}

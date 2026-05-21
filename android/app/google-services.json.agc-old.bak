@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "599983721938",
+    "project_id": "agc-new-app",
+    "storage_bucket": "agc-new-app.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:599983721938:android:4cfdd898f28bdb64abcc0b",
+        "android_client_info": {
+          "package_name": "com.agc.newapp"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyBXky2WXLFYjxNWk5ebaxwOkoBm0d2lw6U"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

@@ -20,9 +20,12 @@ class _SplashScreenState extends State<SplashScreen> {
       final auth = context.read<AuthProvider>();
       await auth.init();
       if (!mounted) return;
-      Navigator.of(context).pushReplacementNamed(
-        auth.isLoggedIn ? AppRoutes.home : AppRoutes.login,
-      );
+      final route = auth.isLoggedIn
+          ? AppRoutes.home
+          : auth.awaitingEmailVerification
+              ? AppRoutes.verifyEmail
+              : AppRoutes.login;
+      Navigator.of(context).pushReplacementNamed(route);
     });
   }
 
@@ -35,7 +38,7 @@ class _SplashScreenState extends State<SplashScreen> {
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              _AppMark(size: 82),
+              AppLogo(size: 82),
               SizedBox(height: 18),
               Text(
                 AppConfig.appName,
@@ -94,6 +97,8 @@ class _LoginScreenState extends State<LoginScreen> with SingleTickerProviderStat
     if (!mounted) return;
     if (success) {
       Navigator.of(context).pushReplacementNamed(AppRoutes.home);
+    } else if (auth.awaitingEmailVerification) {
+      Navigator.of(context).pushReplacementNamed(AppRoutes.verifyEmail);
     } else {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(content: Text(auth.error ?? 'Connexion impossible')),
@@ -123,7 +128,7 @@ class _LoginScreenState extends State<LoginScreen> with SingleTickerProviderStat
                       child: Column(
                         mainAxisAlignment: MainAxisAlignment.center,
                         children: [
-                          const _AppMark(size: 128),
+                          const AppLogo(size: 128),
                           const SizedBox(height: 22),
                           const Text(
                             'Bienvenue',
@@ -155,8 +160,6 @@ class _LoginScreenState extends State<LoginScreen> with SingleTickerProviderStat
                               child: Column(
                                 crossAxisAlignment: CrossAxisAlignment.stretch,
                                 children: [
-                                  const FirebasePendingBanner(),
-                                  const SizedBox(height: 18),
                                   AppTextField(
                                     label: 'Login',
                                     hint: 'Votre email',
@@ -244,7 +247,7 @@ class _SubscriptionScreenState extends State<SubscriptionScreen> {
     );
     if (!mounted) return;
     if (success) {
-      Navigator.of(context).pushNamedAndRemoveUntil(AppRoutes.home, (_) => false);
+      Navigator.of(context).pushNamedAndRemoveUntil(AppRoutes.verifyEmail, (_) => false);
     } else {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(content: Text(auth.error ?? 'Inscription impossible')),
@@ -269,8 +272,6 @@ class _SubscriptionScreenState extends State<SubscriptionScreen> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    const FirebasePendingBanner(),
-                    const SizedBox(height: 20),
                     Container(
                       padding: const EdgeInsets.all(22),
                       decoration: BoxDecoration(
@@ -333,37 +334,113 @@ class _SubscriptionScreenState extends State<SubscriptionScreen> {
   }
 }
 
-class _AppMark extends StatelessWidget {
-  final double size;
+class VerifyEmailScreen extends StatelessWidget {
+  const VerifyEmailScreen({super.key});
 
-  const _AppMark({required this.size});
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      width: size,
-      height: size,
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(size * 0.16),
-        boxShadow: [
-          BoxShadow(
-            color: AppColors.primary.withValues(alpha: 0.12),
-            blurRadius: 24,
-            offset: const Offset(0, 8),
-          ),
-        ],
-      ),
-      child: Center(
-        child: Text(
-          'AGC',
-          style: TextStyle(
-            fontSize: size * 0.24,
-            fontWeight: FontWeight.bold,
-            color: AppColors.primary,
-          ),
+  Future<void> _resend(BuildContext context) async {
+    final auth = context.read<AuthProvider>();
+    final sent = await auth.resendVerificationEmail();
+    if (!context.mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(
+          sent
+              ? 'Email de confirmation renvoyé'
+              : (auth.error ?? 'Impossible de renvoyer l\'email'),
         ),
       ),
     );
   }
+
+  Future<void> _checkVerified(BuildContext context) async {
+    final auth = context.read<AuthProvider>();
+    final verified = await auth.checkEmailVerified();
+    if (!context.mounted) return;
+    if (verified) {
+      Navigator.of(context).pushNamedAndRemoveUntil(AppRoutes.home, (_) => false);
+    } else {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(auth.error ?? 'Email non confirmé')),
+      );
+    }
+  }
+
+  Future<void> _signOut(BuildContext context) async {
+    await context.read<AuthProvider>().signOut();
+    if (!context.mounted) return;
+    Navigator.of(context).pushNamedAndRemoveUntil(AppRoutes.login, (_) => false);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Consumer<AuthProvider>(
+      builder: (context, auth, _) {
+        final email = auth.currentUser?.email ?? '';
+        return LoadingOverlay(
+          isLoading: auth.isLoading,
+          message: 'Vérification...',
+          child: Scaffold(
+            body: DecoratedBox(
+              decoration: const BoxDecoration(gradient: AppColors.backgroundGradient),
+              child: SafeArea(
+                child: Padding(
+                  padding: const EdgeInsets.all(24),
+                  child: Column(
+                    children: [
+                      Align(
+                        alignment: Alignment.centerLeft,
+                        child: IconButton(
+                          onPressed: auth.isLoading ? null : () => _signOut(context),
+                          icon: const Icon(Icons.arrow_back_rounded),
+                        ),
+                      ),
+                      const Spacer(),
+                      const Icon(Icons.mark_email_read_outlined, size: 72, color: AppColors.primary),
+                      const SizedBox(height: 24),
+                      const Text(
+                        'Confirmez votre email',
+                        textAlign: TextAlign.center,
+                        style: TextStyle(fontSize: 24, fontWeight: FontWeight.bold),
+                      ),
+                      const SizedBox(height: 12),
+                      Text(
+                        email.isEmpty
+                            ? 'Un email de confirmation vous a été envoyé.'
+                            : 'Nous avons envoyé un lien à :\n$email',
+                        textAlign: TextAlign.center,
+                        style: const TextStyle(color: AppColors.textSecondary, height: 1.4),
+                      ),
+                      const SizedBox(height: 8),
+                      Text(
+                        'Un email FixTrack vous a été envoyé.\n(Vérifiez aussi les spams.)',
+                        textAlign: TextAlign.center,
+                        style: TextStyle(
+                          fontSize: 12,
+                          color: AppColors.textSecondary.withValues(alpha: 0.85),
+                        ),
+                      ),
+                      const SizedBox(height: 32),
+                      GradientButton(
+                        text: 'J\'ai confirmé — continuer',
+                        icon: Icons.check_circle_outline_rounded,
+                        onPressed: auth.isLoading ? null : () => _checkVerified(context),
+                      ),
+                      const SizedBox(height: 12),
+                      OutlinedButton.icon(
+                        onPressed: auth.isLoading ? null : () => _resend(context),
+                        icon: const Icon(Icons.refresh_rounded),
+                        label: const Text('Renvoyer l\'email'),
+                      ),
+                      const Spacer(),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+          ),
+        );
+      },
+    );
+  }
 }
+

@@ -6,6 +6,7 @@ import 'core/app_ui.dart';
 import 'screens/auth_screens.dart';
 import 'screens/data_screens.dart';
 import 'screens/home_capture_screens.dart';
+import 'screens/photo_review_screen.dart';
 import 'widgets/app_widgets.dart';
 
 class AgcNewApp extends StatelessWidget {
@@ -38,6 +39,8 @@ class AgcNewApp extends StatelessWidget {
         return _buildRoute(const LoginScreen(), settings);
       case AppRoutes.subscription:
         return _buildRoute(const SubscriptionScreen(), settings);
+      case AppRoutes.verifyEmail:
+        return _buildRoute(const VerifyEmailScreen(), settings);
       case AppRoutes.home:
         return _buildRoute(const AuthGate(child: HomeScreen()), settings);
       case AppRoutes.capture:

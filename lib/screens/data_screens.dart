@@ -38,7 +38,7 @@ class _BrouillonScreenState extends State<BrouillonScreen> {
       context,
       AppRoutes.review,
       arguments: {
-        'photoPath': draft.filePath,
+        'photoPath': draft.originalFilePath ?? draft.filePath,
         'draftId': draft.id,
       },
     ).then((_) => draftProvider.loadDrafts());
@@ -160,7 +160,7 @@ class _CreateComponentScreenState extends State<CreateComponentScreen> {
             backgroundColor: AppColors.background,
             appBar: AppBar(
               backgroundColor: Colors.white,
-              title: const Text('Create Component'),
+              title: const Text('Créer un composant'),
             ),
             body: SingleChildScrollView(
               padding: const EdgeInsets.all(20),
@@ -168,8 +168,6 @@ class _CreateComponentScreenState extends State<CreateComponentScreen> {
                 key: _formKey,
                 child: Column(
                   children: [
-                    const FirebasePendingBanner(),
-                    const SizedBox(height: 20),
                     Container(
                       padding: const EdgeInsets.all(22),
                       decoration: BoxDecoration(
@@ -204,7 +202,7 @@ class _CreateComponentScreenState extends State<CreateComponentScreen> {
                           const SizedBox(height: 16),
                           AppTextField(
                             label: 'Catégorie',
-                            hint: 'Ex. Assemblage',
+                            hint: 'Facultatif',
                             controller: _categoryController,
                             prefixIcon: Icons.category_outlined,
                           ),
@@ -250,7 +248,7 @@ class _TakenPhotosScreenState extends State<TakenPhotosScreen> {
       backgroundColor: AppColors.background,
       appBar: AppBar(
         backgroundColor: Colors.white,
-        title: const Text('Taken Photos'),
+        title: const Text('Liste photos'),
         actions: [
           IconButton(
             onPressed: () => context.read<PhotoProvider>().loadPhotos(),
@@ -284,6 +282,7 @@ class _TakenPhotosScreenState extends State<TakenPhotosScreen> {
                   qualityLabel: photo.qualityLabel,
                   qualityColor: _qualityColor(photo.qualityStatus),
                   dateLabel: DateFormat('dd/MM/yyyy HH:mm').format(photo.createdAt),
+                  onTap: () => showPhotoPreview(context, photo.filePath),
                 );
               },
             ),
@@ -326,28 +325,31 @@ class _PhotoCard extends StatelessWidget {
     return Card(
       margin: const EdgeInsets.only(bottom: 14),
       child: InkWell(
-        onTap: onTap,
+        onTap: onTap ?? () => showPhotoPreview(context, imagePath),
         borderRadius: BorderRadius.circular(18),
         child: Padding(
           padding: const EdgeInsets.all(14),
           child: Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              ClipRRect(
-                borderRadius: BorderRadius.circular(14),
-                child: Image.file(
-                  File(imagePath),
-                  width: 92,
-                  height: 92,
-                  fit: BoxFit.cover,
-                  errorBuilder: (context, error, stackTrace) {
-                    return Container(
-                      width: 92,
-                      height: 92,
-                      color: AppColors.surfaceVariant,
-                      child: const Icon(Icons.broken_image_outlined),
-                    );
-                  },
+              GestureDetector(
+                onTap: () => showPhotoPreview(context, imagePath),
+                child: ClipRRect(
+                  borderRadius: BorderRadius.circular(14),
+                  child: Image.file(
+                    File(imagePath),
+                    width: 92,
+                    height: 92,
+                    fit: BoxFit.cover,
+                    errorBuilder: (context, error, stackTrace) {
+                      return Container(
+                        width: 92,
+                        height: 92,
+                        color: AppColors.surfaceVariant,
+                        child: const Icon(Icons.broken_image_outlined),
+                      );
+                    },
+                  ),
                 ),
               ),
               const SizedBox(width: 14),
@@ -490,11 +492,10 @@ class _EmptyState extends StatelessWidget {
 
 Color _qualityColor(int qualityStatus) {
   switch (qualityStatus) {
-    case 4:
-      return AppColors.success;
     case 5:
       return AppColors.error;
+    case 4:
     default:
-      return AppColors.neutral;
+      return AppColors.success;
   }
 }

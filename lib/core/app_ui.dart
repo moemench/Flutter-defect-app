@@ -1,13 +1,15 @@
 import 'package:flutter/material.dart';
 
 class AppConfig {
-  static const String appName = 'AGC New';
+  static const String appName = 'FixTrack';
+  static const String logoAsset = 'assets/images/logo.png';
   static const bool firebaseReady = true;
 }
 
 class AppRoutes {
   static const String splash = '/';
   static const String login = '/login';
+  static const String verifyEmail = '/verify-email';
   static const String subscription = '/subscription';
   static const String home = '/home';
   static const String capture = '/capture';
